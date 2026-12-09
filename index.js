@@ -137,37 +137,29 @@ function installDynamoDbLocal() {
         fs.mkdirSync(Config.installPath);
 
 
+    const extract = input => tar.extract({
+        input: input.pipe(zlib.createUnzip()),
+        cwd: Config.installPath
+    });
+
+    if (fs.existsSync(Config.downloadUrl)) {
+        debug('Installing from local file:', Config.downloadUrl);
+        return extract(fs.createReadStream(Config.downloadUrl));
+    }
+
     return new Promise((resolve, reject) => {
-        let stream;
+        https.get(Config.downloadUrl, redirectResponse => {
+            if (redirectResponse.statusCode !== 200) {
+                return reject(
+                    new Error(
+                        'Error getting DynamoDb local latest tar.gz location ' +
+                        redirectResponse.headers['location'] + ': ' +
+                        redirectResponse.statusCode
+                    )
+                );
+            }
 
-        if (fs.existsSync(Config.downloadUrl)) {
-            debug('Installing from local file:', Config.downloadUrl);
-
-            stream = fs.createReadStream(Config.downloadUrl)
-                .pipe(zlib.Unzip())
-                .pipe(tar.extract({ cwd: Config.installPath }));
-
-            stream.on('end', () => resolve());
-            stream.on('error', err => reject(err));
-        }
-        else {
-            https.get(Config.downloadUrl, redirectResponse => {
-                if (redirectResponse.statusCode !== 200) {
-                    return reject(
-                        new Error(
-                            'Error getting DynamoDb local latest tar.gz location ' +
-                            redirectResponse.headers['location'] + ': ' +
-                            redirectResponse.statusCode
-                        )
-                    );
-                }
-
-                redirectResponse
-                    .pipe(zlib.Unzip())
-                    .pipe(tar.extract({ cwd: Config.installPath }))
-                    .on('end', () => resolve())
-                    .on('error', err => reject(err));
-            }).on('error', e => reject(e));
-        }
+            extract(redirectResponse).then(resolve, reject);
+        }).on('error', e => reject(e));
     });
 }

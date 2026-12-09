@@ -20,11 +20,11 @@
   ],
   "main": "./index.js",
   "engines": {
-    "node": ">= 0.12.0"
+    "node": ">= 22"
   },
   "dependencies": {
     "debug": "~4.4.3",
-    "tar": "~7.5.7"
+    "tar": "~8.1.5"
   },
   "licenses": [
     {
@@ -32,5 +32,11 @@
       "url": "https://raw.githubusercontent.com/gulpjs/gulp/master/LICENSE"
     }
   ],
-  "types": "./index.d.ts"
+  "types": "./index.d.ts",
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "scripts": {
+    "test": "jest"
+  }
 }
